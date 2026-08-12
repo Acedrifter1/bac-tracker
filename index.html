@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BAC Tracker</title>
+
+<!-- iOS home-screen / standalone app behavior -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BAC Tracker">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f14">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- PASSWORD GATE -->
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <h1 class="gate-title">BAC Tracker</h1>
+    <p id="gateSubtitle" class="gate-sub">Enter the shared password to continue.</p>
+    <form id="gateForm" autocomplete="off">
+      <input type="password" id="gatePassword" inputmode="text" placeholder="Password" autocomplete="new-password" required>
+      <input type="password" id="gatePasswordConfirm" inputmode="text" placeholder="Confirm password" autocomplete="new-password" style="display:none">
+      <button type="submit" id="gateSubmit" class="btn btn-primary">Unlock</button>
+    </form>
+    <p id="gateError" class="gate-error" hidden></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="app" hidden>
+
+  <header class="app-header">
+    <h1>BAC Tracker</h1>
+    <button id="clearSessionBtn" class="btn-icon" title="Clear session" aria-label="Clear session">Clear</button>
+  </header>
+
+  <p class="disclaimer">
+    ⚠️ Estimate only — not a certified or legal BAC reading. Never rely on this to decide whether it's safe to drive.
+  </p>
+
+  <!-- PERSONAL INFO -->
+  <section id="personalSection" class="card">
+    <div id="personalForm">
+      <h2>Your info (once per session)</h2>
+      <div class="field-row">
+        <label for="pName">Name</label>
+        <input type="text" id="pName" placeholder="e.g. Chris" required>
+      </div>
+      <div class="field-row two-up">
+        <div>
+          <label for="pHeightFt">Height</label>
+          <div class="inline-inputs">
+            <input type="number" id="pHeightFt" placeholder="ft" min="0" max="8" inputmode="numeric">
+            <input type="number" id="pHeightIn" placeholder="in" min="0" max="11" inputmode="numeric">
+          </div>
+        </div>
+        <div>
+          <label for="pWeight">Weight (lbs)</label>
+          <input type="number" id="pWeight" placeholder="e.g. 180" min="50" max="600" inputmode="decimal" required>
+        </div>
+      </div>
+      <div class="field-row two-up">
+        <div>
+          <label for="pAge">Age</label>
+          <input type="number" id="pAge" placeholder="e.g. 34" min="18" max="100" inputmode="numeric">
+        </div>
+        <div>
+          <label for="pGender">Gender</label>
+          <select id="pGender" required>
+            <option value="">Select…</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other / prefer not to say</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">Height and age are stored for your records only — they don't affect the BAC calculation (Widmark formula uses weight and gender).</p>
+      <button id="savePersonalBtn" class="btn btn-primary">Save &amp; start</button>
+    </div>
+
+    <div id="personalSummary" class="personal-summary" hidden>
+      <span id="personalSummaryText"></span>
+      <button id="editPersonalBtn" class="btn-link">Edit</button>
+    </div>
+  </section>
+
+  <!-- ADD DRINK -->
+  <section id="drinkSection" class="card" hidden>
+    <h2>Log a drink</h2>
+    <form id="drinkForm">
+      <div class="field-row">
+        <label>Type</label>
+        <div class="type-grid" id="typeGrid">
+          <button type="button" class="type-btn" data-type="beer">🍺 Beer</button>
+          <button type="button" class="type-btn" data-type="wine">🍷 Wine</button>
+          <button type="button" class="type-btn" data-type="shot">🥃 Shot / Liquor</button>
+          <button type="button" class="type-btn" data-type="custom">✏️ Custom</button>
+        </div>
+      </div>
+      <div class="field-row two-up">
+        <div>
+          <label for="dSize">Size (fl oz)</label>
+          <input type="number" id="dSize" min="0.5" max="64" step="0.5" inputmode="decimal" required>
+        </div>
+        <div>
+          <label for="dAbv">ABV % <span class="hint-inline">(optional)</span></label>
+          <input type="number" id="dAbv" min="0" max="100" step="0.1" inputmode="decimal" placeholder="auto">
+        </div>
+      </div>
+      <div class="field-row">
+        <label>Do you feel OK to drive right now?</label>
+        <div class="toggle-row" id="feelOkToggle">
+          <button type="button" class="toggle-btn" data-val="yes">Yes</button>
+          <button type="button" class="toggle-btn" data-val="no">No</button>
+        </div>
+      </div>
+      <p id="drinkError" class="gate-error" hidden></p>
+      <button type="submit" class="btn btn-primary">Log drink</button>
+    </form>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="resultsSection" class="card results-card" hidden>
+    <h2>Current estimate</h2>
+    <div class="results-grid">
+      <div class="result-badge" id="thresholdBadge">
+        <span id="thresholdText">—</span>
+      </div>
+      <div class="result-stat">
+        <span class="result-label">Estimated BAC</span>
+        <span class="result-value" id="bacValue">0.000</span>
+      </div>
+      <div class="result-stat">
+        <span class="result-label">Time until 0.00</span>
+        <span class="result-value" id="timeToZero">—</span>
+      </div>
+    </div>
+    <p class="hint">Updates automatically as time passes. Log a new drink any time to recalculate.</p>
+  </section>
+
+  <!-- SESSION LOG -->
+  <section id="logSection" class="card" hidden>
+    <h2>Session log</h2>
+    <div id="logList" class="log-list"></div>
+  </section>
+
+  <footer class="app-footer">
+    <p class="disclaimer">This app estimates BAC using the standard Widmark formula. It is not a breathalyzer, not medically or legally certified, and should never be the sole basis for deciding to drive. When in doubt, don't drive.</p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
